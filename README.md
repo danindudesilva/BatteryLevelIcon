@@ -10,7 +10,7 @@ Your Bluetooth headset's battery level, always visible in the Mac menu bar.
 - Can open at login
 - Makes no network connections and needs no Bluetooth permission
 
-The icon is modelled on the soundcore Q20i, the headset the app was made for. The app shows any headset whose battery level macOS reports, though only the Q20i has been tested.
+The app shows any headset whose battery level macOS reports, though only the soundcore Q20i has been tested.
 
 ## Install
 

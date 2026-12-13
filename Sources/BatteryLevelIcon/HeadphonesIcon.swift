@@ -1,27 +1,27 @@
 import AppKit
 
-/// Original line art of over-ear headphones in the style of the soundcore Q20i:
-/// a broad padded headband, slim arms and tall oval ear cups.
+/// The menu bar image, built from Apple's standard headphones symbol.
 enum HeadphonesIcon {
-    /// Side length of the square the artwork is designed on.
-    private static let designSize: CGFloat = 18
+    private static let height: CGFloat = 18
     private static let badgeSize: CGFloat = 10
     private static let badgeGap: CGFloat = 3
 
-    /// The menu bar image. A low battery is red; otherwise macOS tints the
-    /// image to suit the menu bar.
+    /// A low battery is red; otherwise macOS tints the image to suit the menu bar.
     static func menuBarImage(isConnected: Bool, isLow: Bool) -> NSImage {
-        let width = isConnected ? designSize : designSize + badgeGap + badgeSize
-        let image = NSImage(size: NSSize(width: width, height: designSize), flipped: false) { _ in
-            let color = isLow ? NSColor.systemRed : NSColor.black
-            let art = NSRect(x: 0, y: 0, width: designSize, height: designSize)
-            draw(in: art, color: isConnected ? color : color.withAlphaComponent(0.4))
+        let symbol = headphonesSymbol(color: isLow ? .systemRed : .black)
+        let width = isConnected ? symbol.size.width : symbol.size.width + badgeGap + badgeSize
+        let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            let origin = NSPoint(x: 0, y: (height - symbol.size.height) / 2)
+            symbol.draw(
+                in: NSRect(origin: origin, size: symbol.size),
+                from: .zero, operation: .sourceOver, fraction: isConnected ? 1 : 0.4
+            )
             if !isConnected {
                 let badge = NSRect(
-                    x: designSize + badgeGap, y: (designSize - badgeSize) / 2,
+                    x: symbol.size.width + badgeGap, y: (height - badgeSize) / 2,
                     width: badgeSize, height: badgeSize
                 )
-                drawAlertBadge(in: badge, color: color.withAlphaComponent(0.75))
+                drawAlertBadge(in: badge, color: .black.withAlphaComponent(0.75))
             }
             return true
         }
@@ -29,48 +29,11 @@ enum HeadphonesIcon {
         return image
     }
 
-    /// Draws the headphones scaled to fill `rect`.
-    static func draw(in rect: NSRect, color: NSColor) {
-        guard let context = NSGraphicsContext.current else { return }
-        context.saveGraphicsState()
-        defer { context.restoreGraphicsState() }
-
-        let transform = NSAffineTransform()
-        transform.translateX(by: rect.minX, yBy: rect.minY)
-        transform.scaleX(by: rect.width / designSize, yBy: rect.height / designSize)
-        transform.concat()
-
-        // A transparency layer keeps overlapping shapes even when dimmed.
-        context.cgContext.setAlpha(color.alphaComponent)
-        context.cgContext.beginTransparencyLayer(auxiliaryInfo: nil)
-        defer { context.cgContext.endTransparencyLayer() }
-        color.withAlphaComponent(1).set()
-
-        let arms = NSBezierPath()
-        arms.move(to: NSPoint(x: 3.1, y: 7))
-        arms.line(to: NSPoint(x: 3.1, y: 9.6))
-        arms.appendArc(withCenter: NSPoint(x: 9, y: 9.6), radius: 5.9, startAngle: 180, endAngle: 0, clockwise: true)
-        arms.line(to: NSPoint(x: 14.9, y: 7))
-        arms.lineWidth = 1.3
-        arms.stroke()
-
-        let headband = NSBezierPath()
-        headband.appendArc(withCenter: NSPoint(x: 9, y: 9.6), radius: 6.1, startAngle: 150, endAngle: 30, clockwise: true)
-        headband.lineWidth = 2.4
-        headband.lineCapStyle = .round
-        headband.stroke()
-
-        drawCup(center: NSPoint(x: 3.9, y: 5.6), tilt: -8)
-        drawCup(center: NSPoint(x: 14.1, y: 5.6), tilt: 8)
-    }
-
-    private static func drawCup(center: NSPoint, tilt: CGFloat) {
-        let cup = NSBezierPath(ovalIn: NSRect(x: -2.3, y: -4.2, width: 4.6, height: 8.4))
-        let transform = NSAffineTransform()
-        transform.translateX(by: center.x, yBy: center.y)
-        transform.rotate(byDegrees: tilt)
-        cup.transform(using: transform as AffineTransform)
-        cup.fill()
+    private static func headphonesSymbol(color: NSColor) -> NSImage {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+        return NSImage(systemSymbolName: "headphones", accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) ?? NSImage()
     }
 
     private static func drawAlertBadge(in rect: NSRect, color: NSColor) {

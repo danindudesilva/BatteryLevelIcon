@@ -1,8 +1,7 @@
 import AppKit
 import BatteryCore
 
-/// Renders the app icon and README preview from the same drawing code as the
-/// menu bar icon. Used by the scripts in `scripts/`.
+/// Renders the app icon for `scripts/build-app.sh` and the README preview.
 @MainActor
 enum AssetExporter {
     static func exportAppIcon(to directory: URL) throws {
@@ -69,7 +68,30 @@ enum AssetExporter {
             starting: NSColor(srgbRed: 0.20, green: 0.52, blue: 0.96, alpha: 1),
             ending: NSColor(srgbRed: 0.08, green: 0.26, blue: 0.66, alpha: 1)
         )?.draw(in: shape, angle: -90)
-        HeadphonesIcon.draw(in: tile.insetBy(dx: tile.width * 0.17, dy: tile.height * 0.17), color: .white)
+        drawHeadphones(in: tile.insetBy(dx: tile.width * 0.2, dy: tile.height * 0.2))
+    }
+
+    /// Plain headphones for the app icon. Apple's licence does not allow its
+    /// symbols in app icons, so this one is drawn here.
+    private static func drawHeadphones(in rect: NSRect) {
+        let unit = rect.width / 100
+        func point(_ x: CGFloat, _ y: CGFloat) -> NSPoint {
+            NSPoint(x: rect.minX + x * unit, y: rect.minY + y * unit)
+        }
+        NSColor.white.set()
+
+        let band = NSBezierPath()
+        band.move(to: point(10, 30))
+        band.line(to: point(10, 50))
+        band.appendArc(withCenter: point(50, 50), radius: 40 * unit, startAngle: 180, endAngle: 0, clockwise: true)
+        band.line(to: point(90, 30))
+        band.lineWidth = 9 * unit
+        band.stroke()
+
+        for x in [5.5, 72.5] as [CGFloat] {
+            let cup = NSRect(origin: point(x, 8), size: NSSize(width: 22 * unit, height: 38 * unit))
+            NSBezierPath(roundedRect: cup, xRadius: 8 * unit, yRadius: 8 * unit).fill()
+        }
     }
 
     private static func writePNG(
