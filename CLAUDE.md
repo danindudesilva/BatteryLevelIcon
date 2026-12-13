@@ -30,11 +30,13 @@ Two targets, split so the logic is testable without AppKit:
   - `AccessoryBatteryReader` reads accessory power sources via `IOPSCopyPowerSourcesByType(4)` — the same data as `pmset -g accps`. This function is **private API**, resolved at run time with `dlopen`/`dlsym`; if missing, the reader returns no headset instead of crashing. Keep it that way.
   - `Headset.init?(powerSource:)` parses one power-source dictionary (only `Accessory Category == "Headphone"`, present, with valid capacities); `Headset.select(from:)` picks the first headset and, when several entries share its name (left/right earbuds), the lowest level.
   - `BatteryStatus` (`.connected` / `.disconnected`) owns all display text (`title`, `summary`) and the low threshold (≤ 20%).
+  - `LowBatteryAlert` decides when to notify: once when the level reaches the threshold, re-armed by charging above it, reconnecting or changing the threshold.
   - `AccessoryBatteryMonitor` fires `onChange` on the main queue from Darwin `notify` notifications (`com.apple.system.accpowersources.*`) plus a 60 s fallback timer.
 - **`BatteryLevelIcon`** (executable, AppKit, `@MainActor`)
   - `Main` dispatches CLI flags (`--print`, `--export-app-icon <dir>`, `--export-preview <file>`) or starts the app.
-  - `AppDelegate` owns the status item and menu; `refresh()` re-reads status on monitor events, wake from sleep and menu open, and only updates the UI when the status changed.
+  - `AppDelegate` owns the status item and menu; `refresh()` re-reads status on monitor events, wake from sleep and menu open, and only updates the UI (and feeds `LowBatteryAlert`) when the status changed.
   - `HeadphonesIcon` draws the menu bar image; `AssetExporter` renders the app icon (used by `build-app.sh` via `--export-app-icon` + `iconutil`, so there is no checked-in `.icns`) and the README preview.
+  - `LowBatteryNotifier` stores the alert threshold in `UserDefaults` (`lowBatteryAlertThreshold`, 0 = off) and posts via `UNUserNotificationCenter`, which it skips when there's no bundle identifier (e.g. `swift run`) because it would crash.
   - `LoginItem` wraps `SMAppService.mainApp` for "Open at Login".
 
 The build script builds each architecture separately and `lipo`s them, because a combined multi-arch `swift build` requires full Xcode.

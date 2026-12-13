@@ -7,12 +7,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let summaryItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
+    private let alertMenu = NSMenu()
     private var monitor: AccessoryBatteryMonitor?
     private var shownStatus: BatteryStatus?
+    private var lowBatteryAlert = LowBatteryAlert(threshold: LowBatteryNotifier.threshold)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem.button?.imagePosition = .imageLeading
         statusItem.menu = makeMenu()
+        if lowBatteryAlert.threshold != nil { LowBatteryNotifier.requestPermission() }
         refresh()
 
         monitor = AccessoryBatteryMonitor { [weak self] in
@@ -26,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         refresh()
         loginItem.state = LoginItem.isEnabled ? .on : .off
+        for item in alertMenu.items {
+            item.state = item.representedObject as? Int == lowBatteryAlert.threshold ? .on : .off
+        }
     }
 
     private func makeMenu() -> NSMenu {
@@ -36,15 +42,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let about = NSMenuItem(title: "About BatteryLevelIcon", action: #selector(showAbout), keyEquivalent: "")
         about.target = self
 
+        let alertItem = NSMenuItem(title: "Low Battery Alert", action: nil, keyEquivalent: "")
+        alertItem.submenu = makeAlertMenu()
+
         menu.items = [
             summaryItem,
             .separator(),
+            alertItem,
             loginItem,
             about,
             .separator(),
             NSMenuItem(title: "Quit BatteryLevelIcon", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
         ]
         return menu
+    }
+
+    private func makeAlertMenu() -> NSMenu {
+        let choices: [Int?] = [nil] + LowBatteryAlert.thresholdChoices
+        alertMenu.items = choices.map { threshold in
+            let title = threshold.map { "At \($0)%" } ?? "Off"
+            let item = NSMenuItem(title: title, action: #selector(setAlertThreshold), keyEquivalent: "")
+            item.target = self
+            item.representedObject = threshold
+            return item
+        }
+        return alertMenu
+    }
+
+    @objc private func setAlertThreshold(_ sender: NSMenuItem) {
+        let threshold = sender.representedObject as? Int
+        if lowBatteryAlert.threshold == nil, threshold != nil { LowBatteryNotifier.requestPermission() }
+        LowBatteryNotifier.threshold = threshold
+        lowBatteryAlert.threshold = threshold
+        if let headset = lowBatteryAlert.update(with: reader.readStatus()) {
+            LowBatteryNotifier.notify(headset)
+        }
     }
 
     @objc private func refresh() {
@@ -57,6 +89,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.toolTip = status.summary
         button.setAccessibilityLabel(status.summary)
         summaryItem.title = status.summary
+
+        if let headset = lowBatteryAlert.update(with: status) {
+            LowBatteryNotifier.notify(headset)
+        }
     }
 
     @objc private func toggleLoginItem() {

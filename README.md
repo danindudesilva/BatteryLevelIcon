@@ -6,9 +6,10 @@ Your Bluetooth headset's battery level, always visible in the Mac menu bar.
 
 - Shows the battery percentage beside a headphones icon
 - Turns red at 20% or below
+- Notifies you when the battery is low (10% by default; change it or turn it off under **Low Battery Alert** in the menu)
 - Dims and shows a warning sign when no headset is connected
 - Can open at login
-- Makes no network connections and needs no Bluetooth permission
+- Makes no network connections and needs no Bluetooth permission (macOS asks once whether to allow its notifications)
 
 The app shows any headset whose battery level macOS reports, though only the soundcore Q20i has been tested.
 
