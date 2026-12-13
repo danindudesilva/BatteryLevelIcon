@@ -9,10 +9,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem), keyEquivalent: "")
     private var monitor: AccessoryBatteryMonitor?
     private var shownStatus: BatteryStatus?
+    private var lowBatteryAlert = LowBatteryAlert(threshold: LowBatteryNotifier.threshold)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem.button?.imagePosition = .imageLeading
         statusItem.menu = makeMenu()
+        if lowBatteryAlert.threshold != nil { LowBatteryNotifier.requestPermission() }
         refresh()
 
         monitor = AccessoryBatteryMonitor { [weak self] in
@@ -57,6 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.toolTip = status.summary
         button.setAccessibilityLabel(status.summary)
         summaryItem.title = status.summary
+
+        if let headset = lowBatteryAlert.update(with: status) {
+            LowBatteryNotifier.notify(headset)
+        }
     }
 
     @objc private func toggleLoginItem() {
