@@ -79,3 +79,52 @@ private func source(
         #expect(!status.isLow)
     }
 }
+
+@Suite struct LowBatteryAlertTests {
+    private func status(_ percentage: Int?) -> BatteryStatus {
+        BatteryStatus(headset: percentage.map { Headset(name: "Q20i", percentage: $0) })
+    }
+
+    @Test func alertsAtThreshold() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(10)) == Headset(name: "Q20i", percentage: 10))
+    }
+
+    @Test func staysQuietAboveThreshold() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(11)) == nil)
+    }
+
+    @Test func alertsOnceWhileLow() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(10)) != nil)
+        #expect(alert.update(with: status(5)) == nil)
+        #expect(alert.update(with: status(0)) == nil)
+    }
+
+    @Test func alertsAgainAfterCharging() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(10)) != nil)
+        #expect(alert.update(with: status(50)) == nil)
+        #expect(alert.update(with: status(10)) != nil)
+    }
+
+    @Test func alertsAgainAfterReconnecting() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(10)) != nil)
+        #expect(alert.update(with: status(nil)) == nil)
+        #expect(alert.update(with: status(10)) != nil)
+    }
+
+    @Test func neverAlertsWhenOff() {
+        var alert = LowBatteryAlert(threshold: nil)
+        #expect(alert.update(with: status(0)) == nil)
+    }
+
+    @Test func changingThresholdRearms() {
+        var alert = LowBatteryAlert(threshold: 10)
+        #expect(alert.update(with: status(5)) != nil)
+        alert.threshold = 5
+        #expect(alert.update(with: status(5)) != nil)
+    }
+}
